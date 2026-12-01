@@ -29,7 +29,7 @@ V3 UART를 **APB 클럭(PCLK)과 UART 클럭(UART_CLK)이 완전히 비동기**�
 | P&R (Innovus, floorplan u80) | setup WNS 3.689 ns, hold WNS 6 ps (SDC hold uncertainty 50 ps 적용 후), 위반 0, CTS skew group 2개, CDC worst 8.738 / 8.525 ns, checkPlace · DRC 0, die 105.8 × 105.6 µm |
 | Post-layout GLS | SS/FF SDF × PCLK 100 / 13.5 MHz (UART_CLK 48 MHz) **25/25 PASS × 4**, SDFINF 0. timing violation은 synchronizer 1단 비동기 샘플링과 async reset assert 순간(reset flop)으로 모두 분류 ([`5_gls/gls_results.txt`](5_gls/gls_results.txt)) |
 
-Timing은 Innovus `timeDesign` 기준이며 Tempus signoff STA는 하지 않았다.
+Tempus signoff STA (SI on, SPEF 주석 100 %) : setup **+3.693** / hold **+0.006 ns**, CDC +8.739 / +8.525 ns, Violated 0으로 Innovus와 4 ps 이내다. untested는 reset 핀 · 상수 `o_prdata[31:16]` · CDC hold false path · reset 동기화기뿐이다 ([`6_verify/sta_tempus/`](6_verify/sta_tempus)).
 
 ## Floorplan sweep
 
@@ -56,5 +56,6 @@ UART_CLK을 멈췄다가 다시 켤 때 TB가 `w_uclk = r_uclkRun & r_uclkGate`�
 | `4_pnr/` | Innovus 0~5 스크립트 (u80), 리포트, floorplan sweep |
 | `5_gls/` | GLS 스크립트, SDF 설정, 결과 요약 |
 | `6_verify/lec/` | Conformal dofile과 console (RTL↔합성, 합성↔P&R) |
+| `6_verify/sta_tempus/` | Tempus signoff STA 스크립트와 결과 |
 
 PDK 경로와 라이브러리 이름은 일반 이름(`<PDK>/std`, `std_ss` 등)으로 바꿔 두었다. netlist, SDF, SPEF, DEF, GDS는 올리지 않는다.
