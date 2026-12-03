@@ -1,0 +1,16 @@
+UART V4 static IR (Voltus XL, vectorless, input activity 0.2, PCLK 10 ns, SS view)
+design : uart_v4_apb ChipFinish (u80, die 105.8 x 105.6 um)
+voltage source : centre of each Metal8 core-ring segment, 2 per net (block has no PAD)
+flow : v4_ir_make.tcl (Innovus, work server) -> netlist / DEF / SPEF / vsrc
+       v4_ir_hitech.tcl (Voltus, class server)  -> rail/PD_25C_avg_1/Reports
+
+power (Voltus)            0.139 mW
+static current VDD / VSS  154.1 uA / 154.1 uA
+VSS drop max / avg        68.5 uV / 28.7 uV      (threshold 90 mV -> 0.08 %)
+VDD drop max              53.3 uV                (min instance voltage 0.89994 V)
+
+layer (max drop, uV)   VDD     VSS
+Metal9 ring            6.6     20.6 (range)
+Metal8 stripe          28.2    30.5
+Metal7 .. Metal2       29.6 -> 40.1   32.8 -> 45.1
+Metal1 rail            53.3    68.5

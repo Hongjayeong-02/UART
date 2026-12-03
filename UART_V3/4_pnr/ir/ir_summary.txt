@@ -1,0 +1,18 @@
+UART V3 static IR (Voltus XL, vectorless, input activity 0.2, period 5 ns, SS view)
+design : uart_chip_top_allpad ChipFinish_after_ECO4 (5 ns PAD top RO, die 1892 x 1900 um)
+voltage source : inner edge of the core power PAD wires PVDD_L/R, PVSS_L/R (Metal3 iowire)
+                 -> IO supply nets (VDDIOR / VSSIOR) are not analysed
+flow : v3_ir_make.tcl (Innovus, work server) -> netlist / DEF / SPEF / vsrc
+       v3_ir_hitech.tcl (Voltus, class server)  -> rail/PD_25C_avg_1/Reports
+
+static current VDD / VSS  326.5 uA / 326.5 uA
+VSS drop max / avg        0.509 mV / 0.219 mV    (threshold 90 mV -> 0.57 %)
+VDD drop max              0.484 mV               (min instance voltage 0.899 V, report step 1 mV)
+
+layer (max drop, mV)   VDD     VSS
+Metal9 ring            0.328   0.386 (range max)
+Metal8 stripe          0.391   0.447
+Metal7 .. Metal2       0.399 -> 0.469   0.454 -> 0.491
+Metal1 rail            0.484   0.509
+-> about 3/4 of the worst drop (0.39 of 0.51 mV) is already there at the Metal9 ring :
+   PAD wire -> ring path dominates, the stripe / rail grid adds about 0.12 mV

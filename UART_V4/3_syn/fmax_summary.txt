@@ -1,0 +1,19 @@
+UART V4 fmax sweep (Genus, SS corner, synthesis only - no P&R)
+SDC : one variable PCLK_PERIOD -> I/O delay 40 % and CDC max_delay = min(PCLK, UART_CLK) follow it
+UART_CLK 20.833 ns fixed.  Reports : syn/report_fmax_<P>/  (10 ns point = report_10ns)
+worst slack per cost group (ns)
+
+PCLK(ns)   R2R      I2R      R2O     cell area (um^2)
+10        +7.526   +4.188   +5.244   5862.906
+7         +4.745   +2.326   +3.439   5862.222
+5         +2.660   +1.002   +2.239   5859.828
+4         +1.624   +0.510   +1.639   5859.144
+3         +0.734   +0.013   +1.039   5865.642
+2.5       +0.194   +0.002   +0.739   5930.742
+2.2       +0.062   +0.002   +0.559   5924.945
+2.0       +0.011   +0.001   +0.439   5931.032
+1.8       +0.003   +0.000   +0.316   5962.223   <- last met (~556 MHz)
+1.6       +0.004   -0.032   +0.207   6198.408   I2R 2 paths
+1.5       +0.001   -0.053   +0.135   6271.989   I2R 2 paths (+7.0 % area)
+
+failing path : i_paddr[7] -> txFifo o_full_reg / rxFifo o_empty_reg (APB address decode -> FIFO full/empty next state)

@@ -1,0 +1,11 @@
+# V3 IR package MMMC (self-contained) : $STD / $IO are set by v3_ir_hitech.tcl
+create_rc_corner -name BEST  -qx_tech_file $STD/qrc/std.tch
+create_rc_corner -name WORST -qx_tech_file $STD/qrc/std.tch
+create_library_set -name FF_Min_1p10v_0c   -timing [list $STD/timing/std_ff.lib $IO/timing/io_ff.lib]
+create_library_set -name SS_Max_0p90v_125c -timing [list $STD/timing/std_ss.lib $IO/timing/io_ss.lib]
+create_delay_corner -name FF_BEST  -library_set FF_Min_1p10v_0c   -rc_corner BEST
+create_delay_corner -name SS_WORST -library_set SS_Max_0p90v_125c -rc_corner WORST
+create_constraint_mode -name FUNC -sdc_files [list uart_chip_top_allpad_5ns_pnr.sdc]
+create_analysis_view -name FUNC_FF_BEST  -constraint_mode FUNC -delay_corner FF_BEST
+create_analysis_view -name FUNC_SS_WORST -constraint_mode FUNC -delay_corner SS_WORST
+set_analysis_view -setup [list FUNC_SS_WORST] -hold [list FUNC_FF_BEST]

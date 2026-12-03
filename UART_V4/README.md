@@ -42,6 +42,39 @@ Tempus signoff STA (SI on, SPEF 주석 100 %) : setup **+3.693** / hold **+0.006
 
 결과 표: [`4_pnr/floorplan_sweep/`](4_pnr/floorplan_sweep). V3에 같은 sweep을 하면 0.70부터 pin 45개가 한 변에 다 들어가지 않아 `clk`, `i_pwdata[0]` pin이 배치되지 않는 문제가 있었고, pin 간격 2 → 1 µm로 해결했다 (`sweep_v3.txt`의 `_p1`).
 
+## fmax 탐색 (합성만)
+
+같은 RTL · 스크립트에서 PCLK 주기만 바꿔 Genus 합성 11 run. SDC 는 변수 하나 (PCLK 주기) 로 I/O delay 40 % 와 CDC max_delay = min(PCLK, UART_CLK) 가 따라 바뀐다. UART_CLK 20.833 ns 고정.
+
+| PCLK | R2R | I2R | R2O | cell area µm² |
+|---|---|---|---|---|
+| 10 ns | +7.526 | +4.188 | +5.244 | 5,862.9 |
+| 5 ns | +2.660 | +1.002 | +2.239 | 5,859.8 |
+| 3 ns | +0.734 | +0.013 | +1.039 | 5,865.6 |
+| 2.5 ns | +0.194 | +0.002 | +0.739 | 5,930.7 |
+| **1.8 ns** | +0.003 | **0.000** | +0.316 | 5,962.2 |
+| 1.6 ns | +0.004 | −0.032 (2 path) | +0.207 | 6,198.4 |
+| 1.5 ns | +0.001 | −0.053 (2 path) | +0.135 | 6,272.0 (+7.0 %) |
+
+- 합성 기준 한계 ≈ **1.8 ns (≈ 556 MHz)**. 먼저 깨지는 것은 내부 R2R 이 아니라 I2R 2 path : `i_paddr[7]` → `txFifo o_full_reg` / `rxFifo o_empty_reg` (APB 주소 decode → FIFO full/empty 다음 상태).
+- 3 ns 까지 면적 변화가 없고, 2.5 ns 부터 셀을 키워 버틴다.
+- 한계는 입력 delay 40 % 가정에 묶여 있다. P&R 은 하지 않았다 (sign-off 기준은 10 ns).
+- 전체 11 점 : [`3_syn/fmax_summary.txt`](3_syn/fmax_summary.txt), 스크립트 `3_syn/script/run_syn_v4_fmax_*.tcl`, SDC `3_syn/cons/uart_v4_fmax_*.sdc`, 리포트 `3_syn/reports_fmax/`.
+
+## Static IR drop (Voltus)
+
+u80 ChipFinish 기준. block 이라 PAD 가 없어 core ring Metal8 중심 (net 당 2 개) 을 전압원으로 두었다 (상위 전원망이 ring 에 붙는다는 가정). V3 와 같은 방법으로 작업 서버에서 netlist · DEF · SPEF 를 만들고 수업 서버 Voltus 에서 분석 ([`4_pnr/ir/`](4_pnr/ir)).
+
+| 항목 | 값 |
+|---|---|
+| 조건 | static, vectorless (input activity 0.2), PCLK 10 ns, SS view |
+| 전력 / 정적 전류 | 0.139 mW / 154 µA |
+| VSS drop 최대 / 평균 | 68.5 µV / 28.7 µV (threshold 90 mV 대비 0.08 %) |
+| VDD drop 최대 | 53.3 µV |
+| layer 별 (VSS 최대) | Metal9 20.6 → Metal8 30.5 → Metal2 50.5 → Metal1 rail 68.5 µV |
+
+drop 의 약 절반이 Metal1 rail (stripe 사이 30 µm 구간) 에서 생긴다. block 전류가 작아 전원망 여유가 매우 크다. dynamic IR · EM 은 보지 않았다.
+
 ## GLS에서 찾은 TB 문제
 
 UART_CLK을 멈췄다가 다시 켤 때 TB가 `w_uclk = r_uclkRun & r_uclkGate`의 gate를 PCLK edge에서 올려서 짧은 pulse가 생겼다. RTL 시뮬레이션은 timing check가 없어 통과했고, GLS에서 UART_CLK flop 15개가 같은 edge에서 hold 위반으로 드러났다. 재시작도 `negedge r_uclkRun`에 맞춰 해결.
@@ -52,8 +85,8 @@ UART_CLK을 멈췄다가 다시 켤 때 TB가 `w_uclk = r_uclkRun & r_uclkGate`�
 |---|---|
 | `1_rtl/` | V4 RTL (`v3_reuse/`: V3에서 그대로 쓰는 `uart_tx.v`, `uart_irq.v`) |
 | `2_tb/` | TB, `rerun_apb.sh`, 시뮬레이션 결과 요약 |
-| `3_syn/` | Genus 스크립트, SDC, 리포트, netlist 구조 검사 |
-| `4_pnr/` | Innovus 0~5 스크립트 (u80), 리포트, floorplan sweep |
+| `3_syn/` | Genus 스크립트, SDC, 리포트, netlist 구조 검사, fmax sweep (`fmax_summary.txt`, `reports_fmax/`) |
+| `4_pnr/` | Innovus 0~5 스크립트 (u80), 리포트, floorplan sweep, static IR (`ir/`) |
 | `5_gls/` | GLS 스크립트, SDF 설정, 결과 요약 |
 | `6_verify/lec/` | Conformal dofile과 console (RTL↔합성, 합성↔P&R) |
 | `6_verify/sta_tempus/` | Tempus signoff STA 스크립트와 결과 |

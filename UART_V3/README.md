@@ -33,9 +33,9 @@
 | Die | 1892 × 1900 µm | `0_InitDesign.tcl` | pad-limited (한 변 PAD 최대 23 × 60 µm + corner 240 × 2). IO filler가 정수 µm라 PAD 간격을 `respace.tcl`로 정수화 | core 높이가 row 정수배가 아님 (IMPFP-7238 경고 2) |
 | Core margin | 칩 30 µm / 블록 15 µm | `0_InitDesign.tcl` | core power ring 채널 (초안: 칩은 PAD → ring sroute 여유를 더 둠) | 30 µm의 정량 근거 없음 |
 | 블록 util | 0.6 | `scripts_10ns/0_InitDesign.tcl` | sweep에서 0.8까지 통과, 0.9는 hold 22 위반. 검증 끝난 기준과 ECO·hold buffer 여유 때문에 유지 | pin 간격 2 µm에서 0.7 이상이면 일부 pin 미배치 (IMPOPT-576) |
-| Core ring | Metal9/8, width 2, spacing 1, offset 1 µm | `1_PowerPlan.tcl` | (초안) 저항이 낮은 최상위 두꺼운 금속 사용 | IR drop 분석으로 확인하지 않음 |
-| Stripe | Metal8 수직, width 1, pitch 30 µm | `1_PowerPlan.tcl` | (초안) core 전력 0.336 mW로 작아 넓은 pitch로 충분하다고 판단 | IR drop · EM 분석 없음 |
-| 전원 PAD | core VDD/VSS 2쌍(좌·우), IO VDDIOR/VSSIOR 2쌍(위·아래) | `uart_padall.io` | 양쪽 공급, IO 전원과 core 전원 분리 | 전류 · EM 계산 없음. corner LEF 구조로 connectivity info 8건, LVS 공식 미통과 |
+| Core ring | Metal9/8, width 2, spacing 1, offset 1 µm | `1_PowerPlan.tcl` | (초안) 저항이 낮은 최상위 두꺼운 금속 사용 | static IR 로 확인 (아래) : 최악 drop 0.51 mV 중 0.39 mV 가 PAD → ring 구간. EM · dynamic IR 없음 |
+| Stripe | Metal8 수직, width 1, pitch 30 µm | `1_PowerPlan.tcl` | (초안) core 전력 0.336 mW로 작아 넓은 pitch로 충분하다고 판단 | static IR VSS 최대 0.509 mV (threshold 90 mV 의 0.57 %) → pitch 30 µm 충분. EM 분석 없음 |
+| 전원 PAD | core VDD/VSS 2쌍(좌·우), IO VDDIOR/VSSIOR 2쌍(위·아래) | `uart_padall.io` | 양쪽 공급, IO 전원과 core 전원 분리 | core static 전류 327 µA (IR 분석), EM 계산 없음. corner LEF 구조로 connectivity info 8건, LVS 공식 미통과 |
 | dont_use | CoreSiteDouble 셀 전부 | `2_PlaceOpt.tcl` (placeDesign 전) | floorplan row가 CoreSite만 있어 placement 위반 72건 발생 경험 | Genus 합성 스크립트에는 미적용 |
 | CTS 셀 | `CLKBUF*` / `CLKINV*` | `3_PostCTSopt.tcl` | rise/fall 대칭으로 duty · min pulse width 유지 | — |
 | hold 목표 | `holdTargetSlack 0.005` | `3_PostCTSopt.tcl` | 0 / 5 / 20 ps 비교: +20 ps는 buffer 170개(+8.3 % 면적)로 여유 4 ps. hold margin은 SDC uncertainty 50 ps로 관리 | — |
@@ -47,3 +47,19 @@
 |---|---|---|---|
 | GLS TB clock | 200 MHz / 48 MHz | 200 MHz는 at-speed, 48 MHz는 (초안) V1부터 쓰던 baud 파라미터 기준 clock으로 주파수와 무관한 기능 동일성 확인 | GLS의 hold는 SDF 음수 지연이 0 처리돼 낙관적 → hold는 STA로 판정 |
 | FIFO depth | 8 (parameter) | (직접 작성) | — |
+
+### Static IR drop (Voltus, `4_pnr/ir/`)
+
+작업 서버 Innovus 는 rail 분석 라이선스가 없어 `v3_ir_make.tcl` 로 netlist · DEF · SPEF 와 전압원 파일을 만들고, 수업 서버 Voltus 에서 `v3_ir_hitech.tcl` 로 분석했다.
+전압원은 core 전원 PAD (PVDD_L/R, PVSS_L/R) 의 안쪽 끝 배선 위치다. 결과 원본 요약은 [`4_pnr/ir/ir_summary.txt`](4_pnr/ir/ir_summary.txt).
+
+| 항목 | 값 |
+|---|---|
+| 조건 | static, vectorless (input activity 0.2), 5 ns, SS view |
+| core 정적 전류 | 326.5 µA |
+| VSS drop 최대 / 평균 | 0.509 mV / 0.219 mV (threshold 90 mV 대비 0.57 %) |
+| VDD drop 최대 | 0.484 mV (최저 instance 전압 0.899 V) |
+| layer 별 (VSS 최대) | Metal9 ring 0.386 → Metal8 0.447 → Metal1 rail 0.509 mV |
+
+최악 drop 의 약 3/4 가 이미 Metal9 ring 에서 생긴다. 전원망을 줄이려면 stripe 보다 PAD → ring 연결이 먼저 영향을 준다.
+한계 : vectorless static 이라 실제 toggle 패턴 · 순간 전류 (dynamic IR) 는 보지 않았고, IO 전원 (VDDIOR/VSSIOR) 과 EM 은 분석하지 않았다.
