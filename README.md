@@ -25,8 +25,9 @@
 | Merge (Virtuoso) | Stream In ×3 → SEALRING · Origin · LOGO → Stream Out | **0 error** · PDK map으로 Stream In 경고 182,170 → 113 · 1912 × 1920 µm · 최종 GDS PVS DRC 826 (변화 없음) | [`7_merge/`](UART_V3/7_merge) |
 | DRC (PVS) | sign-off rule deck | 21,648 → **826** (streamOut map 수정, core 0, 나머지 PAD ring) | §7.6 |
 | LVS (PVS) | sign-off rule deck | **미통과** · core MOS unmatched 0, Pins 86/86 (복사본 실험), 남은 원인 IO 기판 VSS ↔ VSSIOR 46쌍 | §7.7 · §7.10 |
-| ECO (실습) | hold fix를 끈 run → Tempus `add_repeater` → Innovus | hold −0.075 ns · 110 위반 → **+0.001 ns · 0** (CLKBUFX2 280), DRC 0, 새 open 0 · setup +0.063 · **LEC 386/386 PASS** · 2차 ECO로 max_transition 7 net → 0 (+CLKBUFX4/X6 7) | [`4_pnr/eco_hold/`](UART_V3/4_pnr/eco_hold) |
+| ECO (실습) | hold fix를 끈 run → Tempus `add_repeater` → Innovus | hold −0.075 ns · 110 위반 → **+0.001 ns · 0** (CLKBUFX2 280), DRC 0, 새 open 0 · setup +0.063 (Tempus) / +0.072 (Innovus) · **LEC 386/386 PASS** · 2차 ECO로 max_transition 7 net → 0 (+CLKBUFX4/X6 7) | [`4_pnr/eco_hold/`](UART_V3/4_pnr/eco_hold) |
 | Power | Innovus | 전체 28.6 mW 중 UART core 0.336 mW (1.2 %) | §7 |
+| Static IR (Voltus) | vectorless · SS · ECO 실습 run 최종 DB (ECO4) | VSS max **0.509 mV** (threshold 90 mV 의 0.57 %) · drop 의 3/4 가 PAD → ring 구간 | [`UART_V3/4_pnr/ir/`](UART_V3/4_pnr/ir) |
 
 ## Flow · 교재 장 ↔ 위치 (V3 5 ns)
 
@@ -165,7 +166,7 @@ V1 · V2 · V3 모두 같은 10 ns SDC와 P&R 스크립트다. V3만 rst_n false
 
 ## 도구
 
-Cadence Genus · Innovus · Tempus · Xcelium · Conformal LEC · PVS · Icarus Verilog · Python (GDS 파싱) · 45 nm 교육용 PDK (미포함)
+Cadence Genus · Innovus · Tempus · Xcelium · Conformal LEC · Voltus · PVS · Icarus Verilog · Python (GDS 파싱) · 45 nm 교육용 PDK (미포함)
 
 ---
 Hong Jayoung · github.com/Hongjayeong-02
