@@ -1,0 +1,11 @@
+PASS: BAUDDIV write (before enable)
+PASS: UART0 CTRL write
+PASS: address translation 0x400C -> 0x0C
+PASS: out-of-slot PREADY=1 PSLVERR=1 PRDATA=0
+PASS: out-of-slot write PREADY=1 PSLVERR=1
+PASS: out-of-slot write did not modify UART CTRL
+PASS: in-slot unmapped 0x4020 PSLVERR=1 (STRICT)
+PASS: BAUDDIV readback=8
+PASS: TXDATA write
+PASS: RXDATA=A5 exact wait=1 cycle
+CMSDK UART V3 G1 WRAPPER ALL PASS

@@ -1,0 +1,20 @@
+# 1st run (uint8_t RX buffer) : RX[0..2] all read back 0x3C -> FAIL
+# +define+G2_DBG trace : TX push / RX pop order is correct, so UART V3 is not the cause
+32757 ns V3APB psel=1 en=0 wr=1 a=000 wd=000000a5 rd=00000005 rdy=0 err=0 pclken=1
+32764 ns V3APB psel=1 en=1 wr=1 a=000 wd=000000a5 rd=00000005 rdy=1 err=0 pclken=1
+32771 ns V3 TXPUSH data=a5
+32792 ns V3APB psel=1 en=0 wr=1 a=000 wd=0000005a rd=00000005 rdy=0 err=0 pclken=1
+32799 ns V3APB psel=1 en=1 wr=1 a=000 wd=0000005a rd=00000005 rdy=1 err=0 pclken=1
+32806 ns V3 TXPUSH data=5a
+32827 ns V3APB psel=1 en=0 wr=1 a=000 wd=0000003c rd=00000005 rdy=0 err=0 pclken=1
+32834 ns V3APB psel=1 en=1 wr=1 a=000 wd=0000003c rd=00000005 rdy=1 err=0 pclken=1
+32841 ns V3 TXPUSH data=3c
+35277 ns V3 RXPOP
+37573 ns V3 RXPOP
+39869 ns V3 RXPOP
+57261 ns UART: FAIL: RX[0] = 0x0000003C exp 0x000000A5
+67173 ns UART: FAIL: RX[1] = 0x0000003C exp 0x0000005A
+# 0x3C is popped last (39869 ns) but RX[0] already read 0x3C -> stored value was overwritten later.
+# firmware byte check : STRB 0x11,0x22,0x33,0x44 to SRAM -> word reads 0x44444444
+# -> course tb SRAM model ignores HSIZE and writes all 4 byte lanes (CM0 replicates the byte on HWDATA)
+# fix in firmware : word RX buffer (uint32_t). UART V3 RTL unchanged.
