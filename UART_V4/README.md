@@ -25,6 +25,7 @@ V3 UART를 **APB 클럭(PCLK)과 UART 클럭(UART_CLK)이 완전히 비동기**�
 | TX FIFO full | P11: 느린 TX에 연속 쓰기 → 17개 수락 후 거절, PSLVERR는 STRICT일 때 거절된 쓰기에만 1. full이 SETUP 끝 edge에서 1, ACCESS에서 0인 cycle에 쓰기 → STRICT=0 수락 / STRICT=1 거절(SETUP 결정)로 PSLVERR와 실제 수락 여부가 항상 일치. 수락된 byte만 loopback으로 순서대로 한 번씩 돌아옴. ACCESS full 검사나 SETUP 결정을 뺀 RTL에서는 FAIL (구분력 확인) |
 | 합성 (Genus) | 위반 0, I2O 경로 없음, latch 0, CDC `set_max_delay 10 ns` worst 9.110 / 8.940 ns |
 | Synchronizer 구조 | 1단 flop 34개 모두 같은 비트 2단 D에 직결, 사이 로직·fanout 없음 ([`check_sync_path.py`](3_syn/script/check_sync_path.py)) |
+| Lint · 구조 CDC (HAL) | 전체 계층 미연결 0, CDC 위반(CLKDMN) 0, 2-FF 동기화기 15개 인식, Error는 같은 domain 안 모듈 경계 조합 경로(CBPAHI) 스타일 규칙뿐 → 태그별 판정 ([`6_verify/lint/`](6_verify/lint)) |
 | LEC (Conformal) | RTL ↔ 합성 PASS (Equivalent 629, Unreachable 19 = 상수 상위 read data 16 + 미사용 출력 3), 합성 ↔ P&R PASS (629, unmapped 0) |
 | P&R (Innovus, floorplan u80) | setup WNS 3.689 ns, hold WNS 6 ps (SDC hold uncertainty 50 ps 적용 후), 위반 0, CTS skew group 2개, CDC worst 8.738 / 8.525 ns, checkPlace · DRC 0, die 105.8 × 105.6 µm |
 | Post-layout GLS | SS/FF SDF × PCLK 100 / 13.5 MHz (UART_CLK 48 MHz) **25/25 PASS × 4**, SDFINF 0. timing violation은 synchronizer 1단 비동기 샘플링과 async reset assert 순간(reset flop)으로 모두 분류 ([`5_gls/gls_results.txt`](5_gls/gls_results.txt)) |

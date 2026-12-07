@@ -98,7 +98,7 @@ Rule: no multi-bit bus crosses through per-bit 2-FF synchronizers.
 | V3 regression does NOT catch: BAUDDIV write clobbering CTRL, CFG_BUSY not reported, TX_BUSY wrong, TX empty IRQ ignoring txEn | Mutation | Not detected -> covered by `tb_uart_v4_apb_cdc.v` |
 | APB P1-P9 (P7/P8 reset, P9 counter wrap, 41 bytes): config merge, back-to-back config write (PSLVERR tells the truth), TX_BUSY, TX empty IRQ, FIFO_LEVEL, **UART_CLK stopped** (APB never waits, CFG_BUSY holds, refusal, recovery) | `tb_uart_v4_apb_cdc.v`, 7 ratios | PASS |
 | APB TB catches the 4 mutations above + TX_BUSY from FIFO empty only + refused write without PSLVERR | Mutation | Detected (6/6, both test ratios) |
-| Structural CDC | Synchronizer on every crossing, no combinational logic before sync | TODO (review / tool) |
+| Structural CDC | Synchronizer on every crossing, no combinational logic before sync | PASS: HAL CLKDMN 0, 15 synchronizers (6_verify/lint) |
 | Physical CDC | Synchronizer flops kept (dont_touch), Gray bus max delay / skew constraint in SDC, false path only on the sync first stage | TODO (synthesis / P&R) |
 | Step 8 (2026-11-07) registered PSLVERR (D24): V3 regression same/separate clocks, APB CDC normal and slow PCLK | `tb_uart_v4_apb.v`, `tb_uart_v4_apb_cdc.v` | PASS 34 / 34 / 29 / 29, identical to before the change |
 | Step 8 first attempt used `o_cfgWrErr` in SETUP: PSLVERR=0 while the config write was refused | APB CDC P2 (back-to-back) and P6 | Detected (FAIL), fixed by deciding on `o_cfgBusy` |
