@@ -19,7 +19,7 @@ cp $HOME/PROJ1/proj1_make/TOP/SIM/TESTBENCH/UART_V3/7_cmsdk_g1/rtl/cmsdk_uart_v3
 mkdir -p $RUN
 cp $G/g2_v3_inst.vh $G/g2_dbg.vh $G/hello.hex $G/run_g2.tcl $RUN/
 cp $G/SoC/SoC_make_G45/TOP/SIM/TESTBENCH/tb_cmsdk_mcu.v $RUN/tb_g2.v
-sed -i 's/#32700 \$stop;/$shm_open("g2.shm"); $shm_probe(tb_cmsdk_mcu, "AS");\n\t#3000000 $stop;/' $RUN/tb_g2.v
+sed -i 's/#32700 \$stop;/$shm_open("g2.shm"); $shm_probe(tb_cmsdk_mcu, "AC");\n\t#3000000 $stop;/' $RUN/tb_g2.v
 
 # 4. system patch (copy) : ext port 12 -> UART V3, IRQ -> intisr_cm0[16]
 [ -f $SYS.orig ] || cp $SYS $SYS.orig

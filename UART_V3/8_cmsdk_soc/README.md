@@ -77,6 +77,31 @@ wrapper는 G1 그대로 사용했다. G1 wrapper는 `PADDR[15:12] == 4`를 자�
 
 전체 로그 : [`g2/g2_result.log`](g2/g2_result.log)
 
+## 파형 (SimVision, `g2.shm`)
+
+V3 wrapper 포트 기준. `PADDR/PWDATA/PENABLE`은 모든 APB 슬레이브가 공유하는 버스라 콘솔 UART2 트래픽도 보이며, V3 접근은 `PSEL=1` 구간만 해당한다.
+(wrapper 입력 `PADDR`은 `{4'h4, PADDR[11:0]}`이므로 V3 레지스터가 `40xx`로 표시된다.)
+
+**전체 흐름 (48 – 56.5 µs)** : TXDATA 3회 쓰기 → loopback 1 frame 후 IRQ↑ → ISR가 STATUS 확인 · RXDATA pop → IRQ↓, byte마다 반복
+
+![overview](img/g2_wave_overview.png)
+
+**TXDATA 쓰기 (48.80 – 48.92 µs)** : A5 · 5A · 3C, 쓰기는 SETUP + ACCESS (wait 0)
+
+![tx](img/g2_wave_tx.png)
+
+**IRQ → ISR 진입 (50.9 – 51.4 µs)** : IRQ↑ 후 약 245 ns에 ISR의 첫 APB 접근
+
+![isr](img/g2_wave_isr.png)
+
+**RXDATA 읽기 (51.36 – 51.40 µs)** : 읽기 1 wait state, `PREADY=1`인 클럭에 `PRDATA = 0xA5` 샘플 후 IRQ↓.
+wait 구간의 `PRDATA`(0x30)는 CPU가 샘플하지 않는 값이다.
+
+![rx](img/g2_wave_rx.png)
+
+> 시간 값은 캡처 화면 눈금에서 읽은 값 (±5 ns).
+> 덤프는 `$shm_probe(tb_cmsdk_mcu, "AC")` 사용 — `"AS"`는 cell로 컴파일된 `cmsdk_mcu` 아래를 기록하지 않았다.
+
 ## 디버깅 : 수신 3바이트가 모두 마지막 값(0x3C)으로 읽힘
 
 | 단계 | 확인 | 결론 |
