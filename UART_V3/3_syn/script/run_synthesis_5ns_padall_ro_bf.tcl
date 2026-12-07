@@ -1,8 +1,8 @@
 
 # ============================================================
 # UART V3 - GENUS SYNTHESIS SCRIPT
-# Technology : GPDK045
-# Library    : slow_vdd1v0_basicCells.lib
+# Technology : 45 nm PDK
+# Library    : std_ss.lib
 # TOP        : uart_chip_top_allpad
 # Clock      : 200 MHz (Period = 5 ns)
 # ============================================================
@@ -100,7 +100,7 @@ puts " UART V3 SYNTHESIS COMPLETED"
 puts " TOP       : uart_chip_top_allpad"
 puts " CLOCK     : 200 MHz (5 ns)"
 puts " PERIOD    : 10 ns"
-puts " LIBRARY   : slow_vdd1v0_basicCells"
+puts " LIBRARY   : std_ss"
 puts "========================================"
 
 
