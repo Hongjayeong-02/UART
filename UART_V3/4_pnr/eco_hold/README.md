@@ -141,6 +141,21 @@ SDC의 `set_load 0.01` (10 fF)은 PAD 출력이 구동하는 보드 부하를 �
 
 hold WNS +0.001 ns는 `set_clock_uncertainty -hold 0.05`를 뺀 값이다 (실제 여유 약 51 ps).
 
+## 5.4 ECO4 post-layout GLS ([`5_gls/eco4/`](../../5_gls/eco4), 2026-12-09)
+
+`outputs_eco4`의 SDF는 SPEF와 같은 시점에 쓰여 RC 재추출 여부가 불확실하므로(§5.3), [`sdf_eco4.tcl`](../../5_gls/eco4/sdf_eco4.tcl)로 `ChipFinish_after_ECO4`를 열고 `extractRC` 후 SDF(max/min) · 계층 netlist를 새 이름(`*_eco4_*`)으로 다시 썼다.
+TB(33 checks) · xrun 옵션 · 셀 모델 · timing check 제외(RX synchronizer 첫 단 1개)는 ECO 전 5 ns GLS([`5_gls/ro5`](../../5_gls/ro5))와 같다.
+
+| SDF × TB clock | ECO 전 (`PNR_5NS_PADALL_RO_BF`) | **ECO4** |
+|---|---|---|
+| SS(max) × 200 MHz | 33/33, violation 0 | **33/33**, RTL과 동일, violation 0 |
+| SS(max) × 48 MHz | 33/33, violation 0 | **33/33**, RTL과 동일, violation 0 |
+| FF(min) × 200 MHz | 33/33, violation 0 | **33/33**, RTL과 동일, violation 0 |
+| FF(min) × 48 MHz | 33/33, violation 0 | **33/33**, RTL과 동일, violation 0 |
+
+- SDF annotation 0 error. 경고는 ECO 전과 같은 종류 · 개수(SDFNET 197 = async set/reset FF의 RECREM을 셀 모델이 받지 못함, min의 SDFNDP 44)라 ECO buffer 287개는 경고 없이 annotate됐다.
+- hold WNS가 +0.001 ns(uncertainty 0.05 제외 시 약 51 ps)인데도 FF corner에서 timing violation 0이다. 단 GLS는 TB 입력 타이밍과 SDF 음수 지연 0 처리에 따라 낙관적이므로, hold 판정 근거는 §5.3 STA이고 GLS는 ECO 후 netlist의 기능 동일성 확인이다.
+
 ## 6. LEC (Conformal, [`lec/`](lec))
 
 Genus 5 ns netlist(golden) ↔ ECO 후 P&R netlist `uart_chip_top_allpad_eco.v`(revised), liberty(SS std + IO)로 읽어 원본 5 ns LEC([`6_verify/lec/ro5_bf/`](../../6_verify/lec/ro5_bf))와 같은 조건.
@@ -160,7 +175,7 @@ buffer는 key point가 아니므로 비교점 수가 ECO 전(386)과 같다. 논
 |---|---|
 | LEC: Genus netlist ↔ ECO4 netlist | 미수행 — LEC 서버 사용 종료로 실행 불가. 2차 ECO는 buffer 7개만 추가(key point 불변), §6 PASS는 1차 ECO netlist 기준 |
 | Tempus signoff (§4) 재실행 | **완료 (§5.3)** · setup +0.063 / hold +0.001 ns · 위반 0 |
-| Post-layout GLS (ECO SDF) | 선택 (미수행) |
+| Post-layout GLS (ECO SDF) | **완료 (§5.4)** · SS/FF × 200/48 MHz 33/33 × 4, RTL과 동일, timing violation 0 |
 
 ## 8. 파일
 

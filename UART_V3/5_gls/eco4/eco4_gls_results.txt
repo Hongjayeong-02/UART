@@ -1,0 +1,30 @@
+# V3 5 ns PAD top : ECO4 (hold ECO + 2nd DRV ECO) final netlist, post-layout GLS
+#   netlist/SDF : PNR_5NS_PADALL_RO_BF_HOLDOFF/outputs_eco4, re-written by sdf_eco4.tcl
+#                 (ChipFinish_after_ECO4 -> extractRC -> write_sdf -recrem split, saveNetlist hier)
+#   TB / xrun options / cell models / tfile : same as the pre-ECO 5 ns GLS (../ro5/glro5.sh)
+#   cd ~/uart_work/eco4_gls ; bash gls_eco4.sh
+
+== netlist : 2 modules, ECO buffer(FE_ECO) 847 줄
+== tfile : PATH tb_uart_v3_final_gl.uut.u_uart_apb.uut_uart_core_uut_rx_fifo_uut_rx_r_rxMeta_reg -tcheck
+== eco4_max_200 : PASS 33 / FAIL 0 / *E 0 | RTL과 동일
+        Annotation completed with 0 Errors and 197 Warnings
+   SDF warnings:     197 *W,SDFNET
+   Timing violation 0 | Glitch 0 | tfile 1 줄
+== eco4_max_48 : PASS 33 / FAIL 0 / *E 0 | RTL과 동일
+        Annotation completed with 0 Errors and 197 Warnings
+   SDF warnings:     197 *W,SDFNET
+   Timing violation 0 | Glitch 0 | tfile 1 줄
+== eco4_min_200 : PASS 33 / FAIL 0 / *E 0 | RTL과 동일
+        Annotation completed with 0 Errors and 241 Warnings
+   SDF warnings:      44 *W,SDFNDP     197 *W,SDFNET
+   Timing violation 0 | Glitch 0 | tfile 1 줄
+== eco4_min_48 : PASS 33 / FAIL 0 / *E 0 | RTL과 동일
+        Annotation completed with 0 Errors and 241 Warnings
+   SDF warnings:      44 *W,SDFNDP     197 *W,SDFNET
+   Timing violation 0 | Glitch 0 | tfile 1 줄
+
+== ECO 전 (5 ns, PNR_5NS_PADALL_RO_BF) : ../ro5/ro5_gls_results.txt
+== ro5_max_200 : PASS 33 / FAIL 0 / *E 0
+== ro5_max_48 : PASS 33 / FAIL 0 / *E 0
+== ro5_min_200 : PASS 33 / FAIL 0 / *E 0
+== ro5_min_48 : PASS 33 / FAIL 0 / *E 0
