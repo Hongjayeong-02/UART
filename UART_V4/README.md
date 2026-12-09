@@ -21,6 +21,7 @@ V3 UART를 **APB 클럭(PCLK)과 UART 클럭(UART_CLK)이 완전히 비동기**�
 | 단계 | 결과 |
 |---|---|
 | RTL 시뮬레이션 | V3 regression (같은 / 분리된 clock) 33 + 33 checks, APB CDC TB 2개 clock 비율 × STRICT_APB_ERR 0·1 × 43 checks (P11 9개 포함, P10·P11은 내부 신호를 보는 RTL 전용 → GLS 미포함), 단위 TB 5종 PASS ([`2_tb/sim_results.txt`](2_tb/sim_results.txt)) |
+| SV 랜덤 회귀 | 설정 12 형식 × TX/RX/오류 주입/overflow/설정 거절을 매 반복 무작위로 조합, scoreboard + APB/IRQ/X 규칙 7개 + 카운터 기능 커버리지. Xcelium 시드 8 × 40 iteration **8/8 PASS**, checks 978,471, 커버리지 시드 합집합 100 %, 버그 주입 3종 모두 검출. 실습 서버 라이선스가 class · queue를 막아 struct + `$urandom_range`로 작성 ([`2_tb/sv/`](2_tb/sv)) |
 | SETUP/ACCESS 경계 | P10: CFG_BUSY가 SETUP 끝 edge에서는 1, ACCESS에서는 0인 cycle을 찾아 쓰기 → 거절 확인. 수정 전 RTL에서는 FAIL (구분력 확인) |
 | TX FIFO full | P11: 느린 TX에 연속 쓰기 → 17개 수락 후 거절, PSLVERR는 STRICT일 때 거절된 쓰기에만 1. full이 SETUP 끝 edge에서 1, ACCESS에서 0인 cycle에 쓰기 → STRICT=0 수락 / STRICT=1 거절(SETUP 결정)로 PSLVERR와 실제 수락 여부가 항상 일치. 수락된 byte만 loopback으로 순서대로 한 번씩 돌아옴. ACCESS full 검사나 SETUP 결정을 뺀 RTL에서는 FAIL (구분력 확인) |
 | 합성 (Genus) | 위반 0, I2O 경로 없음, latch 0, CDC `set_max_delay 10 ns` worst 9.110 / 8.940 ns |
@@ -86,6 +87,7 @@ UART_CLK을 멈췄다가 다시 켤 때 TB가 `w_uclk = r_uclkRun & r_uclkGate`�
 |---|---|
 | `1_rtl/` | V4 RTL (`v3_reuse/`: V3에서 그대로 쓰는 `uart_tx.v`, `uart_irq.v`) |
 | `2_tb/` | TB, `rerun_apb.sh`, 시뮬레이션 결과 요약 |
+| `2_tb/sv/` | SystemVerilog 랜덤 회귀 TB, 실행 · mutation 스크립트, 결과 |
 | `3_syn/` | Genus 스크립트, SDC, 리포트, netlist 구조 검사, fmax sweep (`fmax_summary.txt`, `reports_fmax/`) |
 | `4_pnr/` | Innovus 0~5 스크립트 (u80), 리포트, floorplan sweep, static IR (`ir/`) |
 | `5_gls/` | GLS 스크립트, SDF 설정, 결과 요약 |

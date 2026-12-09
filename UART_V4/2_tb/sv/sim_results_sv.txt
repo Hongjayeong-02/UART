@@ -1,0 +1,43 @@
+UART V4 SystemVerilog random regression : Xcelium 22.03 (xrun), hah006 서버
+  bash tb/sv/run_sv.sh   (시드 1~8, 시드당 40 iteration, mode lab)
+  mode lab = covergroup 끔, APB/IRQ/X 규칙 7개는 절차형 체크, 기능 커버리지는 카운터(FCOV)
+
+mode lab  elab ok  (*W, 1)
+seed 1    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=102613 tx_frames=395 errors=0
+seed 2    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=134086 tx_frames=451 errors=0
+seed 3    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=117013 tx_frames=407 errors=0
+seed 4    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=131028 tx_frames=462 errors=0
+seed 5    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=125738 tx_frames=438 errors=0
+seed 6    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=126620 tx_frames=493 errors=0
+seed 7    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=120170 tx_frames=459 errors=0
+seed 8    ALL PASS tb_uart_v4_rand
+          RESULT iters=40 checks=121203 tx_frames=403 errors=0
+
+== 요약
+PASS seeds : 8 / 8                      (합계 checks 978,471, TX frame 3,508)
+== FCOV (seed 별 최소~최대 / 시드 합집합 hole)
+  apb_access   12~12 / 12
+  bauddiv      3~3 / 3
+  cfg_refused  2~2 / 2
+  corner       4~4 / 4
+  rx_data      2~3 / 3
+  rx_err       15~16 / 16
+  rx_format    11~12 / 12
+  tx_format    10~12 / 12
+  union hole : 없음 (모든 bin 이 어느 시드에서든 hit)
+PROTO 7 APB/IRQ/X rules checked on 790522 PCLK cycles (procedural, seed 1)
+
+
+UART V4 SV TB mutation : bash tb/sv/mut_sv.sh   (Xcelium, seed 1, 10 iteration, mode lab)
+mut  result                       first failure
+M1   FAIL tb_uart_v4_rand : 28 errors FAIL @7219000 : TX parity bit 0 for 2f (cfg 00015)
+M2   FAIL tb_uart_v4_rand : 8 errors FAIL @1203290000 : sticky bits not cleared by W1C
+M3   FAIL tb_uart_v4_rand : 5 errors FAIL @200430000 : IRQ_STATUS frame sticky 0 exp 1
+== 기대 : 3개 모두 FAIL (PASS 가 나오면 그 버그를 TB 가 못 잡는 것)
