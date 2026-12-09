@@ -1,0 +1,25 @@
+G2F : Cortex-M0 + UART V3 (STRICT_APB_ERR = 1) bus error -> HardFault
+  cd ~/cm0_g2/SoC/SoC_make_G45/TOP/SIM/G2F ; sh run_g2.tcl |& grep "UART:\|\*E,\|\*F,"
+  firmware v3_fault.c (1,488 B) : fault_ld = 0x000001DA (ldr r3,[r0]), fault_st = 0x000001E4 (str r1,[r0])
+
+11572 ns UART: G2F: Cortex-M0 + UART V3 bus error -> HardFault
+18614 ns UART: PASS: BAUDDIV = 0x00000001
+24795 ns UART: PASS: CTRL = 0x00000087
+36331 ns UART: PASS: HardFault count (legal only) = 0x00000000
+44983 ns UART: CASE: read  0x4000C020 (unmapped)
+54664 ns UART: PASS:   HardFault count +1 = 0x00000001
+66410 ns UART: PASS:   stacked PC = faulting instr = 0x000001DA
+74404 ns UART: CASE: write RXDATA (read-only)
+84085 ns UART: PASS:   HardFault count +1 = 0x00000001
+95831 ns UART: PASS:   stacked PC = faulting instr = 0x000001E4
+105883 ns UART: PASS: STATUS rxEmpty before = 0x00000004
+113863 ns UART: CASE: read  RXDATA while empty
+123544 ns UART: PASS:   HardFault count +1 = 0x00000001
+135290 ns UART: PASS:   stacked PC = faulting instr = 0x000001DA
+145104 ns UART: PASS: BAUDDIV after faults = 0x00000001
+154197 ns UART: PASS: CTRL after faults = 0x00000087
+164655 ns UART: PASS: FIFO_LEVEL after faults = 0x00000000
+178088 ns UART: PASS: loopback byte after faults = 0x000000C3
+188042 ns UART: PASS: HardFault count total = 0x00000003
+194251 ns UART: ** V3 UART G2F ALL PASS **
+194517 ns UART: Test Ended

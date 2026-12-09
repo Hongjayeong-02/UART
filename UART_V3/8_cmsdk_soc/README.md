@@ -7,6 +7,7 @@ C 펌웨어로 레지스터 설정부터 인터럽트 기반 송수신까지 RTL
 |---|---|---|
 | G1 | CMSDK APB 규격 wrapper 단독 검증 (slot decode · PSLVERR · 레지스터 R/W · RX read wait) | ALL PASS (`g1/`) |
 | G2 | Cortex-M0 + AHB→APB bridge + 확장 슬롯 12에 V3 연결, C 펌웨어 (IRQ 기반 loopback) | **ALL PASS** (`g2/g2_result.log`) |
+| G2F | 같은 시스템에서 V3 PSLVERR → bridge AHB ERROR → Cortex-M0 HardFault, 오류 3종 · 정확한 fault PC · 복귀 후 정상 동작 | **ALL PASS** (`g2f/g2f_result.log`) |
 
 > Arm DesignStart RTL(`cortexm0ds_logic.v`, `cmsdk_*`)과 수업 테스트벤치는 라이선스 때문에 포함하지 않는다.
 > 이 폴더에는 직접 작성한 파일(wrapper, 연결 include, 펌웨어, 스크립트)과 원본에 대한 수정 내용만 있다.
@@ -77,6 +78,40 @@ wrapper는 G1 그대로 사용했다. G1 wrapper는 `PADDR[15:12] == 4`를 자�
 
 전체 로그 : [`g2/g2_result.log`](g2/g2_result.log)
 
+## 버스 오류 경로 : PSLVERR → HardFault (`g2f/v3_fault.c`)
+
+G2와 같은 시스템 · 같은 V3 RTL(`STRICT_APB_ERR = 1`)에서 펌웨어만 바꿨다 (실행 폴더 `SIM/G2F`, G2 파일 복사).
+
+```
+V3 o_pslverr ─► cmsdk_ahb_to_apb : HRESP = ERROR (2 cycle) ─► Cortex-M0 : BusFault 없음 → HardFault
+```
+
+| 케이스 | V3가 PSLVERR를 내는 이유 | 확인 |
+|---|---|---|
+| 0x4000_C020 읽기 | 슬롯 안이지만 레지스터 없는 offset | HardFault +1, stacked PC = `fault_ld` (0x1DA) |
+| RXDATA 쓰기 | 읽기 전용 레지스터 | HardFault +1, stacked PC = `fault_st` (0x1E4) |
+| RX FIFO가 빈 상태에서 RXDATA 읽기 | 읽을 데이터 없음 | HardFault +1, stacked PC = `fault_ld` |
+| 정상 접근 (BAUDDIV · CTRL) | — | HardFault 0 |
+| 오류 3회 이후 | — | BAUDDIV · CTRL 값 유지, FIFO 0, loopback 1 byte(C3) 정상, HardFault 총 3 |
+
+HardFault 핸들러는 EXC_RETURN bit 2로 MSP/PSP를 고르고, 스택 프레임의 PC(`sf[6]`)를 기록한 뒤 2 byte(16-bit LDR/STR)를 더해 복귀한다.
+오류를 낼 명령은 inline asm 라벨(`fault_ld`, `fault_st`)로 고정하고 low register만 써서 16-bit 인코딩을 보장했다 (역어셈블로 확인).
+그래서 "HardFault가 났다"가 아니라 **"그 load/store 명령에서 났다"** 를 비교한다.
+
+```
+44983 ns UART: CASE: read  0x4000C020 (unmapped)
+54664 ns UART: PASS:   HardFault count +1 = 0x00000001
+66410 ns UART: PASS:   stacked PC = faulting instr = 0x000001DA
+74404 ns UART: CASE: write RXDATA (read-only)
+95831 ns UART: PASS:   stacked PC = faulting instr = 0x000001E4
+113863 ns UART: CASE: read  RXDATA while empty
+135290 ns UART: PASS:   stacked PC = faulting instr = 0x000001DA
+178088 ns UART: PASS: loopback byte after faults = 0x000000C3
+194251 ns UART: ** V3 UART G2F ALL PASS **
+```
+
+전체 로그 : [`g2f/g2f_result.log`](g2f/g2f_result.log). 같은 오류 경로를 RV32I MCU에서는 store access fault(mcause 7)로 확인했다 (RV32I_MCU 레포 `t12_pslverr`).
+
 ## 파형 (SimVision, `g2.shm`)
 
 V3 wrapper 포트 기준. `PADDR/PWDATA/PENABLE`은 모든 APB 슬레이브가 공유하는 버스라 콘솔 UART2 트래픽도 보이며, V3 접근은 `PSEL=1` 구간만 해당한다.
@@ -119,7 +154,7 @@ wait 구간의 `PRDATA`(0x30)는 CPU가 샘플하지 않는 값이다.
 
 - 수업 TB SRAM 모델은 byte/halfword write를 지원하지 않는다. 펌웨어는 word 접근만 쓰도록 맞췄고, 모델 자체는 고치지 않았다.
 - function sim(RTL)만 수행. CMSDK 시스템 + V3의 합성 · P&R · GLS는 하지 않았다.
-- 오류 응답(PSLVERR) 경로는 CMSDK bridge가 AHB ERROR → HardFault로 바꾸므로 G2에서는 확인하지 않고 G1 단독 검증 결과로 대신한다.
+- 오류 응답(PSLVERR) 경로는 G2F에서 HardFault까지 확인했다. PSLVERR 조건 중 TX FIFO full 상태의 TXDATA 쓰기는 G2F에 넣지 않았고 G1 단독 검증 결과로 대신한다.
 - V3 외부 RX 핀은 사용하지 않고 내부 loopback만 확인했다.
 
 ## 실행
@@ -132,4 +167,10 @@ cd g2 ; sh build_fw.sh            # -> hello.hex
 sh setup_g2.sh                    # 복사본 패치 + 실행 폴더 구성
 cd ~/cm0_g2/SoC/SoC_make_G45/TOP/SIM/G2
 sh run_g2.tcl                     # +define+G2_DBG 추가 시 APB trace 출력
+
+# G2F (버스 오류 → HardFault) : 펌웨어만 다름
+cd g2f ; sh build_fault.sh        # -> hello.hex (PC)
+mkdir -p ~/cm0_g2/SoC/SoC_make_G45/TOP/SIM/G2F    # 서버 : G2 실행 파일 복사 후 hello.hex 교체
+cd ~/cm0_g2/SoC/SoC_make_G45/TOP/SIM ; cp G2/tb_g2.v G2/run_g2.tcl G2/g2_v3_inst.vh G2/g2_dbg.vh G2F/
+cd G2F ; sh run_g2.tcl
 ```
