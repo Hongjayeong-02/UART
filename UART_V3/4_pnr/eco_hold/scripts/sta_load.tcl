@@ -1,6 +1,8 @@
 ## Output load sensitivity : 0.01 pF (SDC) vs 5 pF vs 10 pF
 ## run in PNR_5NS_PADALL_RO_BF_HOLDOFF : tempus -files sta_load.tcl -log log/tempus_load.log
 read_design ChipFinish_after_ECO4.dat uart_chip_top_allpad
+read_spef -rc_corner WORST outputs_eco4/uart_chip_top_allpad_eco4_worst.spef
+read_spef -rc_corner BEST  outputs_eco4/uart_chip_top_allpad_eco4_best.spef
 set_interactive_constraint_modes [all_constraint_modes -active]
 set_propagated_clock [all_clocks]
 file mkdir rpt_load

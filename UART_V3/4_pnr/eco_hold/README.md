@@ -116,17 +116,30 @@ endpoint 단위 처방은 셀 수와 setup 여유 양쪽에서 비싸다. 국소
 
 ## 5.2 출력 부하 민감도 ([`scripts/sta_load.tcl`](scripts/sta_load.tcl), 2026-12-09, Tempus)
 
-SDC의 `set_load 0.01` (10 fF)은 PAD 출력이 구동하는 보드 부하를 반영하지 않는다. `ChipFinish_after_ECO4`를 Tempus로 읽고 `set_load`만 바꿔 출력 경로(R2O)와 DRV를 다시 봤다.
+SDC의 `set_load 0.01` (10 fF)은 PAD 출력이 구동하는 보드 부하를 반영하지 않는다. `ChipFinish_after_ECO4` + ECO4 SPEF(§5.3)를 Tempus로 읽고 `set_load`만 바꿔 출력 경로(R2O)와 DRV를 다시 봤다.
 
 | Output load | Worst R2O | Arrival | Slack | max_transition · max_cap 위반 |
 |---|---|---|---|---|
-| 0.01 pF (SDC) | `irqStatus_reg[3]` → `o_irq` | 1.467 ns | **+1.433 ns** | 0 · 0 |
-| 5 pF | `r_irqEn_reg[3]` → `o_irq` | 1.790 ns | **+1.110 ns** | 0 · 0 |
-| 10 pF | `r_irqEn_reg[3]` → `o_irq` | 2.121 ns | **+0.779 ns** | 0 · 0 |
+| 0.01 pF (SDC) | `→ o_irq` (fall) | 2.379 ns | **+0.521 ns** | 0 · 0 |
+| 5 pF | `→ o_irq` (fall) | 2.708 ns | **+0.192 ns** | 0 · 0 |
+| 10 pF | `→ o_irq` (fall) | 2.996 ns | **−0.096 ns (위반)** | 0 · 0 |
 
 - required 2.900 ns = 5 ns − output delay 2.0 − setup uncertainty 0.10.
-- PAD 출력 지연은 약 65 ps/pF로 늘어난다. 같은 PAD를 쓰는 RV32I MCU 칩은 약 50 ps/pF.
-- hold WNS +0.001 ns는 `set_clock_uncertainty -hold 0.05`를 뺀 값이다 (실제 여유 약 51 ps).
+- PAD 출력 지연은 약 62 ps/pF로 늘어난다. slack 0이 되는 부하는 약 8.4 pF → 200 MHz, output delay 40 % 예산에서는 보드 부하를 약 8 pF 이하로 제한해야 한다. 더 큰 부하면 output delay 예산을 줄이거나 출력에 register 단을 두는 구조 변경이 필요하다.
+- 처음 실행(SPEF 없이 DB만 읽음)에서는 +1.433 / +1.110 / +0.779 ns로 나왔다. 배선 RC가 빠진 값이라 폐기했다.
+
+## 5.3 ECO4 sign-off STA ([`scripts/spef_eco4.tcl`](scripts/spef_eco4.tcl) → [`scripts/sta_signoff_eco4.tcl`](scripts/sta_signoff_eco4.tcl), 2026-12-09)
+
+`outputs_eco4`에 남아 있던 SPEF는 ECO4 DB와 맞지 않아(setup +0.610, Innovus +0.072와 불일치) Innovus에서 ECO4 DB로 WORST · BEST SPEF를 다시 추출한 뒤 §4와 같은 흐름으로 Tempus를 실행했다.
+
+| 항목 | Tempus | Innovus `timeDesign` |
+|---|---|---|
+| Setup WNS (FUNC_SS_WORST) | **+0.063 ns** · `i_paddr[7]` → `r_prdata_reg[0]` | +0.072 ns (같은 경로) |
+| Hold WNS (FUNC_FF_BEST) | **+0.001 ns** · `r_rstSync_reg[0]` → `[1]` | +0.001 ns (같은 경로) |
+| coverage Violated | **0** (setup · hold · recovery · removal · pulse width · external delay) | — |
+| SPEF 주석 (real net) | 94.74 % (1,478 / 1,560) · 빠진 82개 = top 포트 ↔ PAD net (§4와 같음) | — |
+
+hold WNS +0.001 ns는 `set_clock_uncertainty -hold 0.05`를 뺀 값이다 (실제 여유 약 51 ps).
 
 ## 6. LEC (Conformal, [`lec/`](lec))
 
@@ -145,8 +158,8 @@ buffer는 key point가 아니므로 비교점 수가 ECO 전(386)과 같다. 논
 
 | 항목 | 상태 |
 |---|---|
-| LEC: Genus netlist ↔ ECO4 netlist | 미수행 (§6 PASS는 1차 ECO netlist 기준). buffer 7개만 추가돼 PASS 예상이나 확인 전 |
-| Tempus signoff (§4) 재실행 | 미수행 (§5.1 수치는 Innovus `timeDesign`). ECO4 DB의 Tempus 분석은 §5.2 출력 부하 민감도만 수행 |
+| LEC: Genus netlist ↔ ECO4 netlist | 미수행 — LEC 서버 사용 종료로 실행 불가. 2차 ECO는 buffer 7개만 추가(key point 불변), §6 PASS는 1차 ECO netlist 기준 |
+| Tempus signoff (§4) 재실행 | **완료 (§5.3)** · setup +0.063 / hold +0.001 ns · 위반 0 |
 | Post-layout GLS (ECO SDF) | 선택 (미수행) |
 
 ## 8. 파일
