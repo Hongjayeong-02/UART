@@ -114,6 +114,20 @@ endpoint 단위 처방은 셀 수와 setup 여유 양쪽에서 비싸다. 국소
 
 보고서: `reports/innovus/eco4_*`, `*eco4*.rpt`. 추가 buffer는 top 레벨이라 `u_uart_apb` 셀 수 · 면적(1,361 / 4,356 µm²)은 그대로다.
 
+## 5.2 출력 부하 민감도 ([`scripts/sta_load.tcl`](scripts/sta_load.tcl), 2026-12-09, Tempus)
+
+SDC의 `set_load 0.01` (10 fF)은 PAD 출력이 구동하는 보드 부하를 반영하지 않는다. `ChipFinish_after_ECO4`를 Tempus로 읽고 `set_load`만 바꿔 출력 경로(R2O)와 DRV를 다시 봤다.
+
+| Output load | Worst R2O | Arrival | Slack | max_transition · max_cap 위반 |
+|---|---|---|---|---|
+| 0.01 pF (SDC) | `irqStatus_reg[3]` → `o_irq` | 1.467 ns | **+1.433 ns** | 0 · 0 |
+| 5 pF | `r_irqEn_reg[3]` → `o_irq` | 1.790 ns | **+1.110 ns** | 0 · 0 |
+| 10 pF | `r_irqEn_reg[3]` → `o_irq` | 2.121 ns | **+0.779 ns** | 0 · 0 |
+
+- required 2.900 ns = 5 ns − output delay 2.0 − setup uncertainty 0.10.
+- PAD 출력 지연은 약 65 ps/pF로 늘어난다. 같은 PAD를 쓰는 RV32I MCU 칩은 약 50 ps/pF.
+- hold WNS +0.001 ns는 `set_clock_uncertainty -hold 0.05`를 뺀 값이다 (실제 여유 약 51 ps).
+
 ## 6. LEC (Conformal, [`lec/`](lec))
 
 Genus 5 ns netlist(golden) ↔ ECO 후 P&R netlist `uart_chip_top_allpad_eco.v`(revised), liberty(SS std + IO)로 읽어 원본 5 ns LEC([`6_verify/lec/ro5_bf/`](../../6_verify/lec/ro5_bf))와 같은 조건.
@@ -132,7 +146,7 @@ buffer는 key point가 아니므로 비교점 수가 ECO 전(386)과 같다. 논
 | 항목 | 상태 |
 |---|---|
 | LEC: Genus netlist ↔ ECO4 netlist | 미수행 (§6 PASS는 1차 ECO netlist 기준). buffer 7개만 추가돼 PASS 예상이나 확인 전 |
-| Tempus signoff (§4) 재실행 | 미수행 (§5.1 수치는 Innovus `timeDesign`) |
+| Tempus signoff (§4) 재실행 | 미수행 (§5.1 수치는 Innovus `timeDesign`). ECO4 DB의 Tempus 분석은 §5.2 출력 부하 민감도만 수행 |
 | Post-layout GLS (ECO SDF) | 선택 (미수행) |
 
 ## 8. 파일

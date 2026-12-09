@@ -12,7 +12,7 @@
 | Clock uncertainty | setup 0.10 / hold 0.05 ns | (초안) jitter + CTS 전 skew 예상분. hold는 같은 edge 비교라 jitter 영향이 작아 더 작게 | PLL jitter 사양 없음. CTS 후에도 같은 값을 써서 다소 비관적 |
 | Clock transition | 0.05 ns | (초안) CTS 전 ideal clock의 slew 가정 | CTS 후에는 실제 clock tree 값 사용 |
 | Input transition | 0.5 ns (PAD top) | 블록용 `set_driving_cell BUFX2`를 쓰면 BUFX2가 PADDI PAD 핀(약 2.4 pF)을 구동하는 가정이 돼 transition 29.7 ns, I2R −29.6 ns의 가짜 위반 발생 | 0.5 ns 자체는 가정값. FF corner에서 입력 PAD IOPATH가 음수 → SDF에서 0 처리 → hold 판정은 STA 기준 |
-| Output load | 0.01 pF (10 fF) | (초안) 블록 SDC 값을 그대로 사용 | PAD 출력이 구동하는 보드 부하(보통 수 pF)는 반영하지 않음 |
+| Output load | 0.01 pF (10 fF) | (초안) 블록 SDC 값을 그대로 사용 | SDC에는 보드 부하 미반영. 최종 DB(ECO4)를 Tempus로 5 / 10 pF 재분석: R2O +1.433 → +1.110 / +0.779 ns, max_transition · max_capacitance 위반 0 ([`4_pnr/eco_hold` §5.2](4_pnr/eco_hold/README.md)) |
 | `i_uartRx` / `o_uartTx` | false path | 비동기 직렬. RX는 2-FF synchronizer로 수신, TX는 상대 장치가 비동기로 샘플 | GLS에서 RX synchronizer 첫 단 하나만 timing check 제외 (`5_gls/ro5/sync1.tfile`) |
 | `rst_n` | `set_ideal_network` + false path | reset synchronizer(2단): 비동기 assert, 동기 deassert. 첫 단은 비동기 해제를 전제로 한 회로 | 외부 reset 해제 타이밍은 synchronizer가 보장한다는 전제 |
 
